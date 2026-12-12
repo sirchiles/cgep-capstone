@@ -1,15 +1,3 @@
-# GAP-01 | SOC 2 CC6.1: Customer-managed encryption at rest.
-resource "aws_s3_bucket_server_side_encryption_configuration" "uploads" {
-  bucket = aws_s3_bucket.uploads.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm     = "aws:kms"
-      kms_master_key_id = module.workload_kms.key_arn
-    }
-  }
-}
-
 # GAP-03 | SOC 2 CC6.7: Enforce encrypted connections.
 resource "aws_s3_bucket_policy" "uploads" {
   bucket = aws_s3_bucket.uploads.id
