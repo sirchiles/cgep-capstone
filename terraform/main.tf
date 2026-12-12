@@ -236,7 +236,7 @@ resource "aws_lambda_function" "intake" {
   runtime          = "python3.12"
   filename         = data.archive_file.handler.output_path
   source_code_hash = data.archive_file.handler.output_base64sha256
-  timeout          = 10
+  timeout          = 15
 
   environment {
     variables = {
