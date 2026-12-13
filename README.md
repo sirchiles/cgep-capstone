@@ -1,80 +1,106 @@
-# cgep-app-starter
+# Acme Health — CGE-P Capstone
 
-> Patient Intake API for "Acme Health". The deliberately-flawed workload your **CGE-P capstone** wraps with GRC controls.
+## Overview
 
-## What this is
+A SOC 2-aligned GRC engineering implementation for Acme Health's Patient Intake API, addressing five of the eight identified security gaps through four integrated layers:
 
-A minimal AWS workload: VPC, Lambda, API Gateway, DynamoDB, S3. It ingests patient intake submissions over HTTPS. Think of it as a system you have just inherited from an engineering team and been asked to make audit-defensible.
+- Terraform compliance baseline.
+- OPA/Rego policy enforcement.
+- GitHub Actions signed evidence pipeline.
+- OSCAL control documentation.
 
-This repository ships **non-compliant on purpose**. Your job in the capstone is not to rewrite this app. Your job is to wrap it with the four CGE-P layers (Terraform GRC baseline, Rego policies, GitHub Actions evidence pipeline, OSCAL component) so the same workload becomes audit-defensible against HIPAA, SOC 2, and CMMC L2.
+## Prerequisites
 
-## The deploy gate
+- AWS CLI v2 with authorized access to the deployed environment.
+- Terraform (1.16.5 used in CI).
+- OPA and Conftest.
+- Cosign and jq.
+- Compliance Trestle (5.2.2).
+- Git, Bash, Make, curl and Python 3.
 
-If you cannot deploy this starter, you cannot pass the capstone. Real GRC engineers inherit working systems. Step zero is making the system run.
+## Setup
 
 ```bash
-git clone https://github.com/GRCEngClub/cgep-app-starter
-cd cgep-app-starter
+git clone https://github.com/sirchiles/cgep-capstone.git
+cd cgep-capstone
 
-# Confirm you're authenticated to the right account:
-make creds AWS_PROFILE=<your-sandbox-profile>
+export AWS_PROFILE=default
+eval "$(aws configure export-credentials --profile "$AWS_PROFILE" --format env)"
 
-make deploy AWS_PROFILE=<your-sandbox-profile>
-make test    AWS_PROFILE=<your-sandbox-profile>
+aws sts get-caller-identity
+terraform -chdir=terraform init
 ```
 
-> **AWS SSO note:** if your profile is SSO-based, Terraform's AWS provider can fail to read it directly with `failed to find SSO session section`. The Makefile's `eval $(aws configure export-credentials)` pattern handles this. If you're running `terraform` commands by hand, do the same export first.
+The infrastructure is already deployed. The Terraform backend references the existing AWS sandbox. Verification requires authorized access to the relevant resources.
 
-Expected output of `make test`:
+## Verification
 
-```json
-{
-    "submission_id": "f1e3...",
-    "status": "received"
-}
+### 1. Application smoke test
+
+```bash
+make test AWS_PROFILE=default
 ```
 
-When you're done exploring: `make destroy`.
+Expected result: a submission ID and `"status": "received"`.
 
-## What you build on top
+### 2. Policy tests
 
-Fork the repo into your own `cgep-capstone` and add:
-
-1. **Layer 1 — GRC baseline (Terraform).** KMS keys, an S3 evidence vault with Object Lock, a CloudTrail trail. Bring this starter's data stores under your CMK.
-2. **Layer 2 — OPA policy suite (Rego).** Five or more policies that catch the named gaps in [GAPS.md](GAPS.md). Each policy maps to at least one control from the framework you choose.
-3. **Layer 3 — GitHub Actions pipeline.** Plan → Conftest gate → apply → Cosign sign → upload to vault.
-4. **Layer 4 — OSCAL component.** A `component-definition.json` describing how your governed system implements its controls.
-
-Full brief: `docs/labs/07_01_capstone_brief.md` in the course content repo.
-
-## Framework mapping is required
-
-Your capstone must declare a primary framework: **HIPAA Security Rule**, **SOC 2 Trust Services Criteria**, or **CMMC Level 2**. Every policy carries at least one control ID from your chosen framework. Your OSCAL component's `control-implementations` reference your framework's catalog.
-
-A starter mapping is in [FRAMEWORKS.md](FRAMEWORKS.md). It is not the only valid mapping. You're expected to defend yours.
-
-## Cost
-
-Roughly $0 if destroyed within an hour. Lambda + API Gateway + DynamoDB + S3 are all pay-per-use, and an empty deployment generates no traffic. CloudTrail (which you add) costs cents.
-
-## Layout
-
+```bash
+opa test -v policies/
 ```
-cgep-app-starter/
-├── README.md            # this file
-├── WORKLOAD.md          # what the API does
-├── GAPS.md              # the named flaws your policies must catch
-├── FRAMEWORKS.md        # HIPAA / SOC 2 / CMMC mapping primer
-├── Makefile             # make deploy | test | destroy
-├── terraform/
-│   ├── main.tf
-│   ├── variables.tf
-│   ├── outputs.tf
-│   └── lambda/handler.py
-└── test/
-    └── intake.sh
+
+Expected result: 15/15 tests passed.
+
+### 3. Pipeline execution
+
+- [Green PR #1](https://github.com/sirchiles/cgep-capstone/pull/1) — Policy checks passed and changes merged.
+- [Red PR #2](https://github.com/sirchiles/cgep-capstone/pull/2) — GAP-01 violation detected and merge blocked.
+- [GitHub Actions](https://github.com/sirchiles/cgep-capstone/actions) — Pipeline execution history.
+
+### 4. Signed evidence
+
+Verify the successful deployment and rejected change:
+
+```bash
+bash scripts/verify-evidence.sh 49027015426 1 acme-health-intake-grc-evidence-vault-e92f0de1
+
+bash scripts/verify-evidence.sh 49031603213 1 acme-health-intake-grc-evidence-vault-e92f0de1
 ```
+
+Expected result: `CHAIN INTACT` for both runs, confirming integrity, authenticity, and active Object Lock retention.
+
+### 5. OSCAL validation
+
+Initialize a local Trestle workspace:
+
+```bash
+mkdir -p .trestle-work
+cd .trestle-work
+trestle init
+
+mkdir -p component-definitions/patient-intake
+mkdir -p profiles/cge-p-minimum
+
+cp ../oscal/components/patient-intake.json \
+  component-definitions/patient-intake/component-definition.json
+
+cp ../oscal/profiles/cge-p-minimum.json \
+  profiles/cge-p-minimum/profile.json
+
+trestle validate -f component-definitions/patient-intake/component-definition.json
+trestle validate -f profiles/cge-p-minimum/profile.json
+
+cd ..
+```
+
+Expected result: both OSCAL documents pass validation.
+
+## Documentation
+
+- [WRITEUP.md](WRITEUP.md) — Framework selection, design decisions and trade-offs.
+- [COMPLIANCE.md](COMPLIANCE.md) — Control-to-implementation mapping.
+- [Policy documentation](policies/README.md) — Policy coverage and limitations.
 
 ## License
 
-MIT. Fork freely. Submissions remain learners' own work.
+MIT. Derived from the [CGE-P Capstone Starter](https://github.com/GRCEngClub/cgep-app-starter).

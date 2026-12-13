@@ -16,4 +16,7 @@ evidence/
 .DS_Store
 
 # Generated Terraform plan JSON
-/terraform/plan.json.trestle-work/
+/terraform/plan.json
+
+# Local Trestle workspace
+.trestle-work/
