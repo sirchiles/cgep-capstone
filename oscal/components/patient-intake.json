@@ -1,0 +1,202 @@
+{
+  "component-definition": {
+    "uuid": "20d7182d-0310-4a1e-b349-6efbb943c17d",
+    "metadata": {
+      "title": "Acme Health Patient Intake API",
+      "last-modified": "2026-12-13T00:15:28.477000+00:00",
+      "version": "1.0.0",
+      "oscal-version": "1.2.1"
+    },
+    "components": [
+      {
+        "uuid": "51f8f311-b164-428a-a109-31570ed5cfda",
+        "type": "software",
+        "title": "Patient Intake API",
+        "description": "AWS Patient Intake API hardened through Terraform and SOC 2-aligned Rego policies. Supporting infrastructure includes customer-managed KMS keys, multi-region CloudTrail management-event logging and an S3 evidence vault with 60-day GOVERNANCE retention. GitHub Actions enforces policy checks and produces Cosign-signed evidence.",
+        "purpose": "Implement and demonstrate the five in-scope compliance gap remediations.",
+        "control-implementations": [
+          {
+            "uuid": "09c19a17-b30a-4183-a839-59630ffe922e",
+            "source": "https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json",
+            "description": "Scoped NIST SP 800-53 Rev. 5 implementations mapped to SOC 2 Trust Services Criteria, the primary framework. These mappings do not assert full control satisfaction.",
+            "implemented-requirements": [
+              {
+                "uuid": "0b228f69-1399-4f93-8dc6-1de564d0cb31",
+                "control-id": "sc-28",
+                "description": "S3 default SSE-KMS and DynamoDB server-side encryption use the workload customer-managed KMS key. Rego policies verify both configurations. S3 object-level encryption overrides are not prohibited.",
+                "props": [
+                  {
+                    "name": "soc2-control",
+                    "value": "CC6.1"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-01"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-02"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_server_side_encryption_configuration.uploads"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_dynamodb_table.intake"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "module.workload_kms.aws_kms_key.this"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policies/s3_encryption.rego"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policies/dynamodb_encryption.rego"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-grc-evidence-vault-e92f0de1/runs/49027015426/1/evidence-49027015426-1-edef2f9b1ad788953ab929543b9bedd348ce2f0f.tar.gz",
+                    "text": "Signed compliant deployment evidence."
+                  },
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-grc-evidence-vault-e92f0de1/runs/49031603213/1/evidence-49031603213-1-632633d741a2cedad32126fb9b4386d8cb13a051.tar.gz",
+                    "text": "Signed GAP-01 policy rejection evidence."
+                  }
+                ]
+              },
+              {
+                "uuid": "6d9616d2-feaa-4406-88d6-7008a41f9021",
+                "control-id": "sc-8",
+                "description": "The uploads bucket policy denies S3 requests when aws:SecureTransport is false. Conftest validates the required deny statement.",
+                "props": [
+                  {
+                    "name": "soc2-control",
+                    "value": "CC6.7"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-03"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_s3_bucket_policy.uploads"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policies/s3_tls.rego"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-grc-evidence-vault-e92f0de1/runs/49027015426/1/evidence-49027015426-1-edef2f9b1ad788953ab929543b9bedd348ce2f0f.tar.gz",
+                    "text": "Signed compliant deployment evidence."
+                  }
+                ]
+              },
+              {
+                "uuid": "5c4d88ed-8328-4d9b-a601-e472460d2e37",
+                "control-id": "sc-7",
+                "description": "Lambda uses the existing private subnets and a dedicated security group with HTTPS egress to S3 and DynamoDB gateway endpoints. Policy validation covers network placement, not routing or firewall effectiveness.",
+                "props": [
+                  {
+                    "name": "soc2-control",
+                    "value": "CC6.6"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-05"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_lambda_function.intake"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_subnet.private"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_security_group.lambda"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_route_table.private"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_route_table_association.private"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_vpc_endpoint.s3"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_vpc_endpoint.dynamodb"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policies/lambda_vpc.rego"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-grc-evidence-vault-e92f0de1/runs/49027015426/1/evidence-49027015426-1-edef2f9b1ad788953ab929543b9bedd348ce2f0f.tar.gz",
+                    "text": "Signed compliant deployment evidence."
+                  }
+                ]
+              },
+              {
+                "uuid": "3e6c9007-05f2-4807-9ab6-a4ce5c1d084e",
+                "control-id": "ac-6",
+                "description": "The Lambda inline IAM policy restricts application data access to approved write operations and includes required KMS and network interface permissions. Policy validation covers the approved inline policy, not all effective permissions.",
+                "props": [
+                  {
+                    "name": "soc2-control",
+                    "value": "CC6.3"
+                  },
+                  {
+                    "name": "gap-id",
+                    "value": "GAP-07"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role.lambda"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_iam_role_policy.lambda_inline"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_lambda_function.intake"
+                  },
+                  {
+                    "name": "rego-policy",
+                    "value": "policies/lambda_iam.rego"
+                  }
+                ],
+                "links": [
+                  {
+                    "rel": "evidence",
+                    "href": "s3://acme-health-intake-grc-evidence-vault-e92f0de1/runs/49027015426/1/evidence-49027015426-1-edef2f9b1ad788953ab929543b9bedd348ce2f0f.tar.gz",
+                    "text": "Signed compliant deployment evidence."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

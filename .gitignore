@@ -16,4 +16,4 @@ evidence/
 .DS_Store
 
 # Generated Terraform plan JSON
-/terraform/plan.json
+/terraform/plan.json.trestle-work/
