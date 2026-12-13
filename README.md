@@ -33,6 +33,10 @@ terraform -chdir=terraform init
 
 The infrastructure is already deployed. The Terraform backend references the existing AWS sandbox. Verification requires authorized access to the relevant resources.
 
+Monitoring resources require initial Terraform provisioning using an authorized local AWS identity because the CI/CD deployment role lacks monitoring resource management permissions.
+
+To configure alert delivery, create an email subscription to the `acme-health-intake-compliance-alerts` topic in the AWS SNS console and confirm the subscription through the recipient's email. The subscription is managed outside Terraform to avoid committing personal contact information.
+
 ## Verification
 
 ### 1. Application smoke test
@@ -94,6 +98,16 @@ cd ..
 ```
 
 Expected result: both OSCAL documents pass validation.
+
+### 6. Continuous monitoring
+
+```bash
+bash test/monitoring.sh
+```
+
+Expected result: all three CC6.7 detection tests pass.
+
+This test requires deployed infrastructure, initialized Terraform state, and authorized AWS CLI access. It verifies event-pattern matching, not end-to-end alert delivery.
 
 ## Documentation
 

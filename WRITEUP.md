@@ -61,13 +61,37 @@ The workflow integrates five principal stages:
 
 Both evidence bundles passed verification for integrity, authenticity, and active retention. The successful deployment evidence can be independently verified by an authorized assessor using the repository's evidence verification script and run ID `49027015426`, attempt `1`.
 
+## Continuous monitoring
+
+To supplement preventive enforcement of SOC 2 CC6.7 (GAP-03), an EventBridge rule monitors CloudTrail events for successful deletion of the uploads bucket policy. Matching events trigger an SNS email notification to the designated operator.
+
+- **Implementation:** [terraform/monitoring.tf](terraform/monitoring.tf).
+- **Testing:** [test/monitoring.sh](test/monitoring.sh). All three event-pattern tests passed.
+- **Verification:** The deployed rule, SNS target, confirmed email subscription, and direct SNS notification delivery were verified.
+- **Limitations:** Detection is restricted to successful policy deletion. Other policy modifications and end-to-end CloudTrail-triggered notification delivery remain untested.
+- **Operational dependencies:** Monitoring resources require initial provisioning by an authorized AWS identity because the CI/CD deployment role lacks monitoring resource management permissions. The SNS email subscription is configured and confirmed separately.
+
 ## Trade-offs and what I'd do with another sprint
 
 The implementation prioritizes automation and verifiable evidence over comprehensive control coverage. The single-account architecture, GOVERNANCE retention, and automated deployment model reduce complexity but provide limited administrative separation and depend on trusted repository contributors.
 
 The policy suite validates defined infrastructure configurations rather than comprehensive runtime control effectiveness. Similarly, the signed evidence demonstrates policy evaluation and deployment outcomes but does not independently establish that every security control operates effectively at runtime.
 
-Given another sprint, I would prioritize the remaining workload deficiencies and introduce targeted runtime validation and infrastructure drift detection. I would also evaluate separate evidence custody and independent deployment approval before adopting this architecture in production.
+Given another sprint, I would prioritize the remaining workload deficiencies, expand runtime control validation and broaden drift detection coverage. I would also evaluate separate evidence custody and independent deployment approval before adopting this architecture in production.
+
+### Scanner findings and residual risks
+
+- **Lambda IAM (`CKV_AWS_290`, `CKV_AWS_355`):** Retained wildcard resource permissions for VPC network-interface operations, consistent with [AWS Lambda VPC requirements](https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc.html). These permissions are also available to the function code, creating residual privilege risk.
+- **TFLint:** Accepted the missing Terraform version constraint warning in the KMS module. No errors were reported.
+- **Semgrep:** Reviewed and retained the existing implementation, including the deployment role's Lambda permissions and `iam:PassRole` restrictions. Residual deployment-role privilege risk remains.
+
+The following Checkov remediations are deferred:
+
+- **`CKV_AWS_28`:** DynamoDB point-in-time recovery.
+- **`CKV_AWS_272`:** Lambda deployment code signing, distinct from the implemented evidence signing.
+- **`CKV_AWS_26`:** SNS KMS encryption, which requires additional key configuration and permissions for EventBridge integration.
+
+Remaining scanner findings are deferred within the defined implementation scope. These decisions retain residual security and recovery risks and do not constitute successful scanner checks.
 
 ## What I didn't get to
 
@@ -77,6 +101,6 @@ The following gaps remain outstanding:
 - **GAP-06:** Lambda resilience and monitoring.
 - **GAP-08:** API Gateway access logging, throttling, and additional protection.
 
-Independent runtime security testing, continuous drift detection, supplementary security scanning, and independent deployment approval also remain outside the completed scope.
+Comprehensive runtime security testing, broader drift detection, scheduled evidence collection, enhanced evidence pipeline failure handling, and independent deployment approval remain outside the completed scope.
 
 The implementation establishes an automated, evidence-driven foundation for SOC 2 readiness within the defined scope. It does not establish comprehensive SOC 2 compliance or replace a formal assessment.

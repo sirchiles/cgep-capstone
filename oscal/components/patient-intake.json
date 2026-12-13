@@ -3,7 +3,7 @@
     "uuid": "20d7182d-0310-4a1e-b349-6efbb943c17d",
     "metadata": {
       "title": "Acme Health Patient Intake API",
-      "last-modified": "2026-12-13T00:15:28.477000+00:00",
+      "last-modified": "2026-12-13T08:15:59Z",
       "version": "1.0.0",
       "oscal-version": "1.2.1"
     },
@@ -74,7 +74,7 @@
               {
                 "uuid": "6d9616d2-feaa-4406-88d6-7008a41f9021",
                 "control-id": "sc-8",
-                "description": "The uploads bucket policy denies S3 requests when aws:SecureTransport is false. Conftest validates the required deny statement.",
+                "description": "The uploads bucket policy denies S3 requests when aws:SecureTransport is false. Conftest validates the required deny statement. EventBridge detects successful deletion of the uploads bucket policy using CloudTrail events and routes alerts through SNS. Event-pattern tests passed; end-to-end alert delivery remains untested.",
                 "props": [
                   {
                     "name": "soc2-control",
@@ -91,6 +91,18 @@
                   {
                     "name": "rego-policy",
                     "value": "policies/s3_tls.rego"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_cloudwatch_event_rule.uploads_policy_deleted"
+                  },
+                  {
+                    "name": "terraform-resource",
+                    "value": "aws_sns_topic.compliance_alerts"
+                  },
+                  {
+                    "name": "detection-test",
+                    "value": "test/monitoring.sh"
                   }
                 ],
                 "links": [

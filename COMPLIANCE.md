@@ -12,6 +12,15 @@ The following table maps the five remediated compliance gaps to their technical 
 | GAP-05 | CC6.6 | `main.tf`, `hardening.tf` — Lambda network isolation | `lambda_vpc.rego` | SC-7 |
 | GAP-07 | CC6.3 | `main.tf` — Lambda least privilege | `lambda_iam.rego` | AC-6 |
 
+## Continuous monitoring
+
+SOC 2 CC6.7 / GAP-03 is additionally supported by:
+
+- [terraform/monitoring.tf](terraform/monitoring.tf) — Detects successful deletion of the uploads bucket policy using CloudTrail and EventBridge, with alerts routed through SNS.
+- [test/monitoring.sh](test/monitoring.sh) — Verifies detection of successful policy deletion and exclusion of failed requests and unrelated buckets. All three event-pattern tests passed.
+
+This detection supplements preventive TLS enforcement. It does not detect every bucket policy modification or independently verify end-to-end alert delivery.
+
 ## Supporting artifacts
 
 - [Terraform baseline](terraform/)
